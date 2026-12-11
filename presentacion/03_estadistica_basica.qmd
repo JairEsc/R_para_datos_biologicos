@@ -1,0 +1,197 @@
+---
+title: "R básico para datos biológicos"
+subtitle: "Módulo 3 — Estadística básica"
+author: "Jair Escobar"
+lang: es
+format:
+  pdf
+---
+
+## Objetivos
+
+- Importar y explorar datos reales.
+- Resumir posición, variabilidad y distribución observada.
+- Relacionar una pregunta con la prueba estadística adecuada.
+- Interpretar una prueba t, ANOVA y una prueba de proporciones.
+- Conectar el resultado estadístico con el contexto biológico.
+
+## Cargar los datos
+
+Usaremos el archivo `1_Aggregated_Food_Supplies.csv`.
+
+```r
+datos <- read.csv(
+  "inputs/raw/1_Aggregated_Food_Supplies.csv",check.names = FALSE
+)
+
+vegetables <- datos |>
+  dplyr::pull(Vegetables) #Parecido a dplyr::select()
+```
+
+Cada fila representa un país y cada columna una variable del suministro alimentario.
+
+## Estadística descriptiva
+
+```r
+summary(vegetables)
+mean(vegetables)
+stats::median(vegetables)
+stats::sd(vegetables)
+```
+
+La media y la mediana describen posición; la desviación estándar describe variabilidad.
+
+## Variabilidad
+
+```r
+range(vegetables)
+stats::var(vegetables)
+stats::sd(vegetables)
+stats::quantile(vegetables)
+graphics::boxplot(vegetables)
+```
+
+- rango;
+- varianza;
+- desviación estándar;
+- cuartiles;
+- valores atípicos.
+
+
+## Distribución observada
+
+Una distribución observada describe cómo se distribuyen los valores de la muestra.
+
+```r
+graphics::hist(vegetables)
+graphics::boxplot(vegetables)
+```
+
+
+## Correlación
+
+La correlación mide asociación lineal entre dos variables.
+
+```r
+stats::cor(datos$Cereals, datos$Vegetables)
+graphics::plot(datos$Cereals, datos$Vegetables)
+```
+
+## ¿Qué responde una prueba?
+
+Una prueba estadística conecta una pregunta con un modelo:
+
+- **¿Para qué sirve?** → pregunta que responde.
+- **¿Qué supuestos utiliza?** → condiciones necesarias para interpretar el resultado.
+- **¿Cómo se interpreta?** → estadístico principal, grados de libertad y valor p.
+
+El valor p no reemplaza la pregunta, los supuestos ni el contexto.
+
+## Prueba t: comparar dos medias
+
+**Pregunta:** ¿difieren las medias de `Vegetables` entre países de ingresos altos y bajos?
+
+```r
+datos_dos_grupos <- datos |>
+  dplyr::filter(
+    `Income group` %in% c("High income", "Low income")
+  )
+
+stats::t.test(
+  Vegetables ~ `Income group`,
+  data = datos_dos_grupos,
+  var.equal = FALSE
+)
+```
+
+**Para qué sirve:** comparar las medias de dos grupos.
+
+**Supuestos:** observaciones independientes; variable continua; distribución aproximadamente normal dentro de cada grupo. Esta versión usa la prueba t de Welch, que no exige varianzas iguales.
+
+**Interpretación:** `t` expresa la diferencia entre medias en unidades estándar; `df` son los grados de libertad; el valor p indica compatibilidad con una diferencia igual a cero. El intervalo de confianza muestra la diferencia plausible.
+
+## ANOVA: comparar varias medias
+
+**Pregunta:** ¿al menos una media de `Vegetables` difiere entre los grupos de ingreso?
+
+```r
+modelo_anova <- stats::aov(
+  Vegetables ~ `Income group`,
+  data = datos
+)
+
+summary(modelo_anova)
+```
+
+**Para qué sirve:** comparar las medias de varios grupos.
+
+**Supuestos:** observaciones independientes; residuos aproximadamente normales; varianzas similares entre grupos.
+
+**Interpretación:** `F` compara variación entre grupos con variación dentro de los grupos; `Df` son los grados de libertad; el valor p evalúa si todas las medias podrían ser iguales. Una respuesta significativa no indica qué grupos difieren.
+
+## Prueba de proporciones
+
+**Pregunta:** ¿la proporción de países con suministro de vegetales por encima de la mediana difiere entre ingresos altos y bajos?
+
+```r
+datos_prop <- datos |>
+  dplyr::filter(
+    `Income group` %in% c("High income", "Low income")
+  ) |>
+  dplyr::mutate(
+    vegetales_altos = Vegetables > stats::median(Vegetables)
+  )
+
+tabla <- table(
+  datos_prop$`Income group`,
+  datos_prop$vegetales_altos
+)
+
+exitos <- tabla[, "TRUE"]
+totales <- rowSums(tabla)
+stats::prop.test(exitos, totales)
+```
+
+**Para qué sirve:** comparar las proporciones de un resultado binario entre dos grupos.
+
+**Supuestos:** observaciones independientes; resultado binario; suficientes éxitos y fracasos en cada grupo.
+
+**Interpretación:** `X-squared` mide la discrepancia entre proporciones observadas y esperadas; `df` son los grados de libertad; el valor p evalúa si las proporciones podrían ser iguales. Las proporciones estimadas y su intervalo muestran el tamaño y la incertidumbre del efecto.
+
+
+## Ejercicio breve
+
+Reutiliza recursos de los módulos anteriores:
+
+1. Importar el archivo `.csv` (módulo 1).
+2. Encadenar operaciones con el pipe (módulo 2).
+3. Seleccionar columnas y crear `vegetales_altos` (módulo 2).
+4. Agrupar por `Income group` y resumir (módulo 2).
+5. Elegir una prueba e interpretar.
+
+```r
+datos_ejercicio <- datos |>
+  dplyr::filter(
+    `Income group` %in% c("High income", "Low income")
+  ) |>
+  dplyr::select(Country, `Income group`, Vegetables) |>
+  dplyr::mutate(
+    vegetales_altos = Vegetables > stats::median(Vegetables)
+  )
+
+resumen <- datos_ejercicio |>
+  dplyr::group_by(`Income group`) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    promedio = mean(Vegetables),
+    proporcion_altos = mean(vegetales_altos)
+  )
+```
+
+## Síntesis
+
+- Describir datos, variabilidad y distribución observada.
+- Prueba t: comparar dos medias.
+- ANOVA: comparar varias medias.
+- Prueba de proporciones: comparar proporciones.
+- Interpretar el estadístico principal, los grados de libertad y el valor p.

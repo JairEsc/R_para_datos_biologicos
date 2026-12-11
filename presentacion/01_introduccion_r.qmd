@@ -1,0 +1,159 @@
+---
+title: "R básico para datos biológicos"
+subtitle: "Módulo 1 — Introducción a R"
+author: "Jair Escobar"
+lang: es
+format:
+  pdf
+---
+
+## Objetivos
+
+- Diferenciar R de RStudio.
+- Reconocer los paneles principales de RStudio.
+- Crear y ejecutar un script reproducible.
+- Trabajar con objetos, vectores y tablas.
+- Importar una tabla biológica.
+
+## R y RStudio
+
+::::: columns
+::: {.column width="48%"}
+### R
+
+Lenguaje de programación y software estadístico.
+:::
+
+::: {.column width="48%"}
+### RStudio
+
+Interfaz que facilita escribir, ejecutar y organizar el trabajo en R.
+:::
+:::::
+
+> Todo lo que haces en R lo puedes hacer en Rstudio. Además, en Rstudio te ayuda a visualizar.
+
+## Los cuatro paneles
+
+1.  **Source:** scripts y archivos.
+2.  **Console:** ejecución directa.
+3.  **Environment:** objetos disponibles.
+4.  **Files/Plots/Help:** archivos, gráficas y ayuda.
+
+![Paneles de R](01_introduccion_r_files/Rstudio_paneles.png)
+
+El script es el registro principal del trabajo.
+
+## Proyecto y carpeta de trabajo
+
+(Recomendación) Usar un proyecto de RStudio:
+
+- mantiene archivos relacionados en una misma carpeta;
+- evita rutas absolutas;
+- facilita volver a ejecutar el análisis;
+- permite compartir el trabajo y te aseguras que cualquiera puede replicarlo.
+
+## Console versus script
+
+La consola sirve para probar una instrucción.
+
+El script sirve para conservar, editar y volver a ejecutar una secuencia.
+
+``` r
+2 + 3
+```
+
+``` r
+# Una operación guardada en el script
+muestra1 <- c(12, 15, 11, 18)
+mean(muestra1)
+```
+
+## Objetos
+
+Un objeto guarda un resultado para reutilizarlo.
+
+``` r
+abundancia <- 24
+especies <- c("A", "B", "C")
+```
+
+R distingue mayúsculas y minúsculas.
+
+## Operaciones básicas
+
+``` r
+10 + 5
+10 * 2
+10 / 4
+sqrt(16)
+2**3
+3%%2
+```
+
+Los operadores producen resultados; los objetos permiten reutilizarlos.
+
+## Vectores
+
+Un vector contiene elementos del mismo tipo.
+
+``` r
+conteos <- c(12, 8, 15, 5)
+length(conteos)#longitud
+sum(conteos)#suma
+mean(conteos)#promedio/media
+```
+
+## Datos tabulares
+
+Una tabla combina columnas de datos.
+
+``` r
+datos <- data.frame(
+  especie = c("A", "B", "C"),
+  abundancia = c(12, 8, 15)
+)
+
+datos
+```
+
+Cada fila representa una observación y cada columna una variable.
+
+## Importar datos
+
+``` r
+datos <- read.csv("inputs/raw/datos.csv")
+datos <- readxl::read_excel("inputs/raw/datos.xlsx")
+```
+
+Antes de cargar los datos:
+
+- comprobar el separador (.csv / .tsv / .json / ...)
+- confirmar tipos de datos (numéricos / texto / geométrico)
+- dimensión del archivo (KB / MB / GB)
+
+## Primer control
+
+``` r
+head(datos, 10)
+summary(datos)
+```
+
+Estas funciones permiten detectar problemas antes de calcular.
+
+## Ejercicio breve
+
+1.  Crear un proyecto.
+2.  Crear un script.
+3.  Definir un vector de abundancias.
+4.  Calcular suma y promedio. (Usa ?sum y ?mean en consola)
+5.  Importar una tabla `.csv`.
+
+## Síntesis
+
+- Instalar R -\> Rstudio / Crear cuenta en Posit / Google.
+- R es lenguaje y software para ejecutar código de R
+- RStudio es un entorno para visualizar código y más.
+- Los scripts hacen el análisis reproducible.
+- Los objetos guardan resultados.
+- Las tablas tienen filas y columnas.

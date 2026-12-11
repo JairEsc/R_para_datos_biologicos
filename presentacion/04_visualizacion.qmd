@@ -1,0 +1,202 @@
+---
+title: "R básico para datos biológicos"
+subtitle: "Módulo 4 — Visualización de datos"
+author: "Jair Escobar"
+lang: es
+format:
+  pdf
+---
+
+## Objetivos
+
+- Construir gráficos con `ggplot2`.
+- Asociar variables con estética.
+- Elegir geometrías apropiadas.
+- Comparar grupos de ingreso y regiones.
+- Exportar gráficos reproducibles.
+
+## Cargar los datos
+
+Usaremos el archivo `1_Aggregated_Food_Supplies.csv`.
+
+```r
+datos <- read.csv(
+  "inputs/raw/1_Aggregated_Food_Supplies.csv",
+  check.names = FALSE
+)
+
+datos_grafico <- datos |>
+  dplyr::select(
+    Country,
+    `Income group`,
+    Region,
+    Cereals,
+    Vegetables
+  )
+```
+
+Cada fila representa un país y las columnas contienen variables de suministro alimentario.
+
+## Gramática de gráficos
+
+Un gráfico combina:
+
+- datos;
+- estética;
+- geometría;
+- escalas;
+- etiquetas.
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = `Income group`, y = Vegetables)
+)
+```
+
+La estética conecta variables con posiciones, colores o formas.
+
+## Añadir una geometría
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = `Income group`, y = Vegetables)
+) +
+  ggplot2::geom_boxplot()
+```
+
+La geometría decide cómo se muestran los datos.
+
+## Barras
+
+```r
+promedio_vegetales_por_nivel_ingresos <- datos_grafico |>
+  dplyr::group_by(`Income group`) |>
+  dplyr::summarise(
+    promedio_vegetales = mean(Vegetables, na.rm = TRUE)
+  ) |> 
+  dplyr::ungroup()
+
+ggplot2::ggplot(
+  promedio_vegetales_por_nivel_ingresos,
+  ggplot2::aes(x = `Income group`, y = promedio_vegetales)
+) +
+  ggplot2::geom_col()+ggplot2::ylab("Promedio de kg per cápita de vegetales")+
+  ggplot2::xlab("Nivel de ingresos")
+```
+
+Usar `geom_col()` cuando el eje y contiene valores ya calculados.
+
+## Diagrama de caja
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = `Income group`, y = Vegetables)
+) +
+  ggplot2::geom_boxplot()
+```
+
+Útil para comparar posición y variabilidad entre grupos.
+
+## Dispersión
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = Cereals, y = Vegetables)
+) +
+  ggplot2::geom_point()
+```
+
+La posición de cada punto representa dos variables.
+
+## Color y forma
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(
+    x = Cereals,
+    y = Vegetables,
+    color = `Income group`
+  )
+) +
+  ggplot2::geom_point()
+```
+
+El color puede representar una variable.
+
+## Facetas
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = Cereals, y = Vegetables)
+) +
+  ggplot2::geom_point() +
+  ggplot2::facet_wrap(~ `Income group`)
+```
+
+Las facetas separan en paneles por grupo (Nivel de ingresos).
+
+
+## Tema sencillo
+
+```r
+ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = `Income group`, y = Vegetables)
+) +
+  ggplot2::geom_boxplot() +
+  ggplot2::theme_minimal(base_size = 14)
+```
+
+Un tema académico debe priorizar:
+
+- contraste;
+- etiquetas legibles;
+- líneas discretas;
+- pocos colores.
+
+## Exportar
+
+```r
+grafico_final <- ggplot2::ggplot(
+  datos_grafico,
+  ggplot2::aes(x = `Income group`, y = Vegetables)
+) +
+  ggplot2::geom_violin() +
+  ggplot2::labs(
+    x = "Grupo de ingreso",
+    y = "Kg per cápita de vegetales",
+    title = "Comparación entre grupos de ingreso"
+  ) +
+  ggplot2::theme_minimal(base_size = 14)
+
+ggplot2::ggsave(
+    plot = grafico_final,
+    filename = "images/vegetales_por_ingreso.png",
+    width = 8,
+    height = 5,
+    dpi = 300
+)
+```
+
+## Ejercicio breve
+
+1. Cargar el archivo `.csv` (módulo 1).
+2. Seleccionar nuevas variables (módulo 2).
+3. Construir un diagrama de caja.
+4. Añadir color por región.
+5. Crear facetas por grupo de ingreso.
+6. Mejorar etiquetas y exportar una imagen.
+
+## Síntesis
+
+- Asociar variables con estética.
+- Elegir geometría según la pregunta.
+- Usar facetas para comparar.
+- Mantener etiquetas claras.
+- Exportar desde el script.

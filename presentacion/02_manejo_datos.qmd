@@ -1,0 +1,148 @@
+---
+title: "R básico para datos biológicos"
+subtitle: "Módulo 2 — Manejo de datos"
+author: "Jair Escobar"
+lang: es
+format:
+  pdf
+---
+
+## Objetivos
+
+- Reconocer datos ordenados.
+- Usar el pipe `|>` para leer secuencias.
+- Aplicar funciones básicas de `dplyr`.
+- Crear variables y resúmenes.
+- Preparar una tabla para análisis.
+
+## Datos ordenados
+
+Una tabla ordenada cumple:
+
+- una fila por observación;
+- una columna por variable;
+- una celda por valor.
+
+No mezclar unidades, nombres de especies o escalas en una misma columna.
+
+## El pipe
+
+El pipe pasa el resultado anterior como primera entrada.
+
+```r
+datos |>
+  dplyr::filter(sitio == "A") |>
+  dplyr::summarise(promedio = mean(abundancia))
+  
+### o equivalentemente
+dplyr::summarise(
+  dplyr::filter(datos, sitio=='A'),
+  promedio = mean(abundancia))
+```
+
+Se lee de arriba hacia abajo.
+
+## Cargar dplyr
+
+```r
+library(dplyr)
+```
+
+Los verbos principales son:
+
+- `filter()`
+- `select()`
+- `mutate()`
+y muchas veces juntos:
+- `group_by()`
+- `summarise()`
+
+## Filtrar filas
+
+```r
+datos |>
+  dplyr::filter(sitio == "A")
+```
+
+Condiciones comunes:
+
+```r
+abundancia >= 10
+especie != "A"
+sitio %in% c("A", "B")
+```
+
+## Seleccionar columnas
+
+```r
+datos |>
+  dplyr::select(sitio, especie, abundancia)
+```
+
+Seleccionar solo variables necesarias reduce errores y facilita la lectura.
+
+## Crear variables
+
+```r
+datos |>
+  dplyr::mutate(
+    abundancia_log = log(abundancia)
+  )
+```
+
+`mutate()` detecta si la columna existe. Si sí, la modifica. Si no, la crea.
+
+## Resumir
+
+```r
+datos |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    promedio = mean(abundancia, na.rm = TRUE)
+  )
+```
+
+`summarise()` reduce varias filas a un resultado.
+
+## Agrupar
+
+```r
+datos |>
+  dplyr::group_by(sitio) |>
+  dplyr::summarise(
+    riqueza = dplyr::n_distinct(especie),
+    abundancia_total = sum(abundancia)
+  )
+```
+
+El resumen se calcula dentro de cada grupo. Si no se especifica, cada grupo es una observación.
+
+## Valores faltantes
+
+```r
+is.na(datos$abundancia)
+```
+
+Antes de calcular:
+
+- distinguir `NA` de cero;
+- decidir si eliminar, modificar o conservar;
+
+
+## Ejercicio breve
+
+1. Leer archivo .csv
+2. Seleccionar tres columnas. "sitio", "especie 1", "especie 2".
+3. Crear una variable nueva. suma de especie 1 y especie 2.
+4. Agrupar por sitio.
+5. Resumir riqueza y abundancia.
+  riqueza = número de especies en cada sitio.
+  abundancia = Suma de las observaciones de cada especie.
+6. Calcular abundancia_relativa: Proporción (de 0 a 1) del total de individuos.
+
+## Síntesis
+
+- Las tablas ordenadas hacen el análisis más simple.
+- `|>` encadena operaciones para facilitar la lectura.
+- `dplyr` separa filtrado, selección y resumen.
+- `group_by()` define los grupos.

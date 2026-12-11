@@ -1,0 +1,275 @@
+---
+title: "R básico para datos biológicos"
+subtitle: "Módulo 5 — Aplicaciones biológicas"
+author: "Jair Escobar"
+lang: es
+---
+
+## Objetivos
+
+- Construir una matriz de comunidad.
+- Calcular riqueza, abundancia y índices.
+- Interpretar Shannon y Simpson.
+- Comparar sitios.
+- Incorporar coordenadas y una cuadrícula espacial sencilla.
+
+## Matriz de comunidad
+
+Cada fila representa un sitio; cada columna una especie.
+
+```r
+matriz <- matrix(
+  c(10, 8, 5, 0, 12, 3),
+  nrow = 2,
+  byrow = TRUE
+)
+
+colnames(matriz) <- c("A", "B", "C")
+rownames(matriz) <- c("Sitio 1", "Sitio 2")
+```
+
+## Abundancia y riqueza
+
+```r
+abundancia_total <- rowSums(matriz)
+riqueza <- rowSums(matriz > 0)
+```
+
+- abundancia: número total de individuos;
+- riqueza: número de especies presentes.
+
+## Distribución de proporciones
+
+Para una comunidad, la abundancia de cada especie se convierte en una proporción.
+
+$$
+p_i=\frac{n_i}{\sum_j n_j}
+$$
+
+Estas proporciones forman una distribución discreta:
+
+$$
+\sum_i p_i=1
+$$
+
+## Shannon
+
+El índice de Shannon se calcula sobre las proporciones:
+
+$$
+H'=-\sum_i p_i \ln(p_i)
+$$
+
+Se interpreta como incertidumbre sobre la especie del próximo individuo.
+
+## Calcular Shannon
+
+```r
+shannon <- function(x) {
+  p <- x / sum(x)
+  -sum(p * log(p))
+}
+
+shannon(matriz[1, ])
+```
+
+La función usa una distribución discreta de proporciones.
+
+## Simpson
+
+La versión de Simpson usada aquí es la probabilidad de que dos individuos seleccionados pertenezcan a especies distintas.
+
+$$
+D_{\text{Simpson}}=1-\sum_i p_i^2
+$$
+
+Es menos sensible a especies raras que Shannon.
+
+## Lectura de índices
+
+- riqueza: número de especies;
+- Shannon: riqueza y uniformidad;
+- Simpson: concentración de la comunidad;
+- uniformidad: cercanía a una distribución equilibrada.
+
+No comparar índices sin considerar el esfuerzo de muestreo.
+
+## Comparar sitios
+
+```r
+indices <- data.frame(
+  sitio = rownames(matriz),
+  riqueza = riqueza,
+  shannon = apply(matriz, 1, shannon)
+)
+```
+
+Mostrar también la abundancia total y el tamaño de muestra.
+
+## Datos con coordenadas
+
+Creamos registros de ocurrencia: una fila representa una especie observada en una posición.
+
+```r
+registros <- data.frame(
+  especie = c(
+    rep("A", 4), rep("B", 4),
+    rep("C", 4), rep("D", 4)
+  ),
+  lon = c(
+    23.43, 23.45, 23.47, 23.49,
+    23.48, 23.50, 23.52, 23.54,
+    23.55, 23.57, 23.59, 23.61,
+    23.50, 23.52, 23.54, 23.56
+  ),
+  lat = c(
+    46.66, 46.68, 46.70, 46.72,
+    46.70, 46.72, 46.74, 46.76,
+    46.66, 46.68, 46.70, 46.72,
+    46.78, 46.80, 46.82, 46.84
+  )
+)
+```
+
+## Convertir coordenadas a puntos
+
+```r
+puntos <- sf::st_as_sf(
+  registros,
+  coords = c("lon", "lat"),
+  crs = 4326
+)
+
+sf::st_crs(puntos)$epsg
+```
+
+`st_as_sf()` convierte columnas de longitud y latitud en geometría. `crs = 4326` identifica el sistema WGS84.
+
+## Proyectar
+
+```r
+puntos_utm <- sf::st_transform(puntos, 32634)
+sf::st_crs(puntos_utm)$epsg
+```
+
+La proyección UTM 34N usa metros. Es necesaria antes de construir una cuadrícula con celdas de tamaño comparable.
+
+## Mapa de puntos
+
+```r
+ggplot2::ggplot(puntos_utm) +
+  ggplot2::geom_sf(
+    ggplot2::aes(color = especie),
+    size = 2
+  ) +
+  ggplot2::labs(
+    x = NULL,
+    y = NULL,
+    color = "Especie"
+  ) +
+  ggplot2::theme_minimal()
+```
+
+El mapa muestra dónde se ubica cada registro antes de resumir la información espacial.
+
+## Cuadrícula
+
+```r
+cuadricula <- sf::st_make_grid(
+  puntos_utm,
+  cellsize = 2000,
+  square = TRUE
+)
+
+cuadricula <- sf::st_sf(
+  celda = seq_along(cuadricula),
+  geometry = cuadricula
+)
+```
+
+`st_make_grid()` crea celdas de 2 km sobre la extensión de los puntos.
+
+## Asignar una celda
+
+```r
+puntos_celda <- sf::st_join(puntos_utm, cuadricula)
+```
+
+`st_join()` añade el identificador de la celda que contiene cada punto.
+
+## Riqueza por celda
+
+```r
+resumen_celdas <- puntos_celda |>
+  sf::st_drop_geometry() |>
+  dplyr::group_by(celda) |>
+  dplyr::summarise(
+    riqueza = dplyr::n_distinct(especie),
+    registros = dplyr::n(),
+    .groups = "drop"
+  )
+
+cuadricula_riqueza <- resumen_celdas |>
+  dplyr::right_join(cuadricula, by = "celda") |>
+  sf::st_as_sf() |>
+  dplyr::filter(!is.na(riqueza))
+```
+
+La riqueza es el número de especies distintas en cada celda. `st_drop_geometry()` conserva la tabla de atributos; `right_join()` vuelve a unir el resumen con todas las celdas.
+
+## Mapa de riqueza
+
+```r
+ggplot2::ggplot() +
+  ggplot2::geom_sf(
+    data = cuadricula_riqueza,
+    ggplot2::aes(fill = riqueza),
+    color = "white",
+    linewidth = 0.25
+  ) +
+  ggplot2::geom_sf(
+    data = puntos_utm,
+    size = 0.6,
+    color = "#16241d",
+    alpha = 0.35
+  ) +
+  ggplot2::scale_fill_gradient(
+    low = "#f5f4ee",
+    high = "#275139",
+    name = "Riqueza\nde especies"
+  ) +
+  ggplot2::labs(x = NULL, y = NULL) +
+  ggplot2::theme_minimal()
+```
+
+La escala de color representa riqueza. Los puntos muestran el muestreo detrás del mapa.
+
+## Interpretación espacial
+
+El mapa muestra una pauta, pero no demuestra causalidad.
+
+Preguntas clave:
+
+- ¿qué representa cada punto?;
+- ¿qué tamaño tiene la celda?;
+- ¿qué ocurre en celdas sin registros?;
+- ¿el muestreo fue comparable?
+
+## Ejercicio breve
+
+1. Crear un `data.frame` con especies, longitud y latitud.
+2. Convertirlo a puntos `sf`.
+3. Proyectarlo a una zona UTM.
+4. Construir una cuadrícula.
+5. Asignar cada punto a una celda.
+6. Resumir riqueza por celda.
+7. Mapear riqueza con `geom_sf()`.
+
+## Síntesis
+
+- Convertir abundancias en proporciones.
+- Shannon usa una distribución discreta.
+- Riqueza, uniformidad y esfuerzo son distintos.
+- `dplyr` organiza el análisis.
+- `sf` añade posición al flujo.
+- El mapa complementa, no reemplaza, la interpretación estadística.

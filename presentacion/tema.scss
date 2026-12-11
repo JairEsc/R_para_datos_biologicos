@@ -1,0 +1,90 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: "Latin Modern Sans", "Helvetica Neue", Arial, sans-serif;
+$font-family-monospace: "Latin Modern Mono", "Consolas", monospace;
+$body-bg: #ffffff;
+$body-color: #052651;
+$link-color: #00a9b0;
+$presentation-heading-color: #052651;
+$presentation-heading-font: "Latin Modern Roman", "STIX Two Text", "Times New Roman", serif;
+$presentation-heading-font-weight: 600;
+$presentation-font-size-root: 34px;
+$code-block-border-color: #d9e8eb;
+$code-block-bg: #f7fafb;
+
+/*-- scss:rules --*/
+.reveal {
+  font-family: "Latin Modern Roman", "STIX Two Text", "Times New Roman", serif;
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3 {
+  font-family: "Latin Modern Roman", "STIX Two Text", "Times New Roman", serif;
+  letter-spacing: 0;
+}
+
+.reveal h2 {
+  border-bottom: 1px solid #00a9b0;
+  padding-bottom: 0.18em;
+}
+
+.reveal p,
+.reveal li {
+  line-height: 1.35;
+}
+
+.reveal strong {
+  color: #00a9b0;
+}
+
+.reveal code {
+  color: #052651;
+  font-family: "Latin Modern Mono", "Consolas", monospace;
+}
+
+.reveal pre code {
+  border-left: 3px solid #00a9b0;
+  padding: 0.7em 0.9em;
+}
+
+.reveal blockquote {
+  border-left: 3px solid #00a9b0;
+  box-shadow: none;
+  padding-left: 0.8em;
+  color: #052651;
+  font-style: normal;
+}
+
+.reveal .slide-logo {
+  max-height: 34px;
+  width: auto;
+  opacity: 0.95;
+}
+
+.reveal .slide-number {
+  color: #052651;
+  background: transparent;
+  font-size: 0.55em;
+}
+
+.reveal .progress {
+  color: #00a9b0;
+  height: 3px;
+}
+
+.reveal .controls {
+  color: #00a9b0;
+}
+
+.reveal .callout {
+  border-left: 3px solid #00a9b0;
+  box-shadow: none;
+}
+
+.reveal .small {
+  font-size: 0.78em;
+}
+
+.reveal .muted {
+  color: #536982;
+}
