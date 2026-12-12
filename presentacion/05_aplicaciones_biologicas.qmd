@@ -15,7 +15,7 @@ lang: es
 
 ## Matriz de comunidad
 
-Cada fila representa un sitio; cada columna una especie.
+Cada fila representa un sitio y cada columna una especie.
 
 ```r
 matriz <- matrix(
@@ -27,6 +27,17 @@ matriz <- matrix(
 colnames(matriz) <- c("A", "B", "C")
 rownames(matriz) <- c("Sitio 1", "Sitio 2")
 ```
+ó
+```r
+df <- data.frame(
+  sitios=c("Sitio 1", "Sitio 2"),
+  A=c(10,0),
+  B=c(8,12),
+  C=c(5,3)
+)
+
+colnames(df)
+```
 
 ## Abundancia y riqueza
 
@@ -35,7 +46,7 @@ abundancia_total <- rowSums(matriz)
 riqueza <- rowSums(matriz > 0)
 ```
 
-- abundancia: número total de individuos;
+- abundancia: número total de individuos,
 - riqueza: número de especies presentes.
 
 ## Distribución de proporciones
@@ -65,12 +76,13 @@ Se interpreta como incertidumbre sobre la especie del próximo individuo.
 ## Calcular Shannon
 
 ```r
-shannon <- function(x) {
+mi_propia_funcion_shannon <- function(x) {
   p <- x / sum(x)
   -sum(p * log(p))
 }
 
-shannon(matriz[1, ])
+mi_propia_funcion_shannon(matriz[2, ])
+mi_propia_funcion_shannon(matriz[1, ])
 ```
 
 La función usa una distribución discreta de proporciones.
@@ -92,15 +104,13 @@ Es menos sensible a especies raras que Shannon.
 - Simpson: concentración de la comunidad;
 - uniformidad: cercanía a una distribución equilibrada.
 
-No comparar índices sin considerar el esfuerzo de muestreo.
-
 ## Comparar sitios
 
 ```r
 indices <- data.frame(
   sitio = rownames(matriz),
   riqueza = riqueza,
-  shannon = apply(matriz, 1, shannon)
+  shannon = apply(matriz, 1, mi_propia_funcion_shannon)
 )
 ```
 
@@ -117,16 +127,16 @@ registros <- data.frame(
     rep("C", 4), rep("D", 4)
   ),
   lon = c(
-    23.43, 23.45, 23.47, 23.49,
-    23.48, 23.50, 23.52, 23.54,
-    23.55, 23.57, 23.59, 23.61,
-    23.50, 23.52, 23.54, 23.56
+    -99.194, -99.191, -99.189, -99.187,
+    -99.189, -99.186, -99.183, -99.180,
+    -99.198, -99.195, -99.192, -99.189,
+    -99.184, -99.181, -99.179, -99.176
   ),
   lat = c(
-    46.66, 46.68, 46.70, 46.72,
-    46.70, 46.72, 46.74, 46.76,
-    46.66, 46.68, 46.70, 46.72,
-    46.78, 46.80, 46.82, 46.84
+    19.414, 19.416, 19.418, 19.420,
+    19.412, 19.414, 19.416, 19.418,
+    19.421, 19.423, 19.425, 19.427,
+    19.423, 19.425, 19.427, 19.429
   )
 )
 ```
@@ -148,17 +158,31 @@ sf::st_crs(puntos)$epsg
 ## Proyectar
 
 ```r
-puntos_utm <- sf::st_transform(puntos, 32634)
+puntos_utm <- sf::st_transform(puntos, 32614)
 sf::st_crs(puntos_utm)$epsg
 ```
 
-La proyección UTM 34N usa metros. Es necesaria antes de construir una cuadrícula con celdas de tamaño comparable.
+La proyección UTM 14N usa metros. Es necesaria antes de construir una cuadrícula con celdas de tamaño comparable.
 
-## Mapa de puntos
+## Basemap con tiles
+
+`maptiles` descarga el basemap alrededor de los puntos. `tidyterra` permite dibujar el raster con `ggplot2`.
 
 ```r
-ggplot2::ggplot(puntos_utm) +
+basemap <- maptiles::get_tiles(
+  sf::st_bbox(puntos_utm)
+)
+```
+
+El ejemplo necesita conexión a internet, pero no una clave de API.
+
+## Mapa de puntos con basemap
+
+```r
+ggplot2::ggplot() +
+  tidyterra::geom_spatraster_rgb(data = basemap) +
   ggplot2::geom_sf(
+    data = puntos_utm,
     ggplot2::aes(color = especie),
     size = 2
   ) +
@@ -167,17 +191,18 @@ ggplot2::ggplot(puntos_utm) +
     y = NULL,
     color = "Especie"
   ) +
-  ggplot2::theme_minimal()
+  ggplot2::coord_sf(expand = FALSE) +
+  ggplot2::theme_void()
 ```
 
-El mapa muestra dónde se ubica cada registro antes de resumir la información espacial.
+`geom_spatraster_rgb()` añade el basemap como una capa raster. Los puntos `sf` se dibujan encima.
 
 ## Cuadrícula
 
 ```r
 cuadricula <- sf::st_make_grid(
   puntos_utm,
-  cellsize = 2000,
+  cellsize = 500,
   square = TRUE
 )
 
@@ -187,7 +212,7 @@ cuadricula <- sf::st_sf(
 )
 ```
 
-`st_make_grid()` crea celdas de 2 km sobre la extensión de los puntos.
+`st_make_grid()` crea celdas de 500 m sobre la extensión de los puntos.
 
 ## Asignar una celda
 
@@ -197,33 +222,36 @@ puntos_celda <- sf::st_join(puntos_utm, cuadricula)
 
 `st_join()` añade el identificador de la celda que contiene cada punto.
 
-## Riqueza por celda
+## Índice de Shannon por celda
 
 ```r
 resumen_celdas <- puntos_celda |>
   sf::st_drop_geometry() |>
+  dplyr::count(celda, especie, name = "registros") |>
   dplyr::group_by(celda) |>
   dplyr::summarise(
+    shannon = mi_propia_funcion_shannon(registros),
     riqueza = dplyr::n_distinct(especie),
-    registros = dplyr::n(),
+    registros = sum(registros),
     .groups = "drop"
   )
 
-cuadricula_riqueza <- resumen_celdas |>
+cuadricula_shannon <- resumen_celdas |>
   dplyr::right_join(cuadricula, by = "celda") |>
   sf::st_as_sf() |>
-  dplyr::filter(!is.na(riqueza))
+  dplyr::filter(!is.na(shannon))
 ```
 
-La riqueza es el número de especies distintas en cada celda. `st_drop_geometry()` conserva la tabla de atributos; `right_join()` vuelve a unir el resumen con todas las celdas.
+Primero contamos registros por celda y especie. Después calculamos las proporciones y el índice de Shannon. `riqueza` y `registros` quedan como contexto; `right_join()` vuelve a unir el resumen con todas las celdas.
 
-## Mapa de riqueza
+## Mapa de Shannon
 
 ```r
 ggplot2::ggplot() +
+  tidyterra::geom_spatraster_rgb(data = basemap) +
   ggplot2::geom_sf(
-    data = cuadricula_riqueza,
-    ggplot2::aes(fill = riqueza),
+    data = cuadricula_shannon,
+    ggplot2::aes(fill = shannon),
     color = "white",
     linewidth = 0.25
   ) +
@@ -236,13 +264,14 @@ ggplot2::ggplot() +
   ggplot2::scale_fill_gradient(
     low = "#f5f4ee",
     high = "#275139",
-    name = "Riqueza\nde especies"
+    name = "Índice\nde Shannon"
   ) +
   ggplot2::labs(x = NULL, y = NULL) +
-  ggplot2::theme_minimal()
+  ggplot2::coord_sf(expand = FALSE) +
+  ggplot2::theme_void()
 ```
 
-La escala de color representa riqueza. Los puntos muestran el muestreo detrás del mapa.
+La escala de color representa el índice de Shannon. Los puntos muestran el muestreo detrás del mapa.
 
 ## Interpretación espacial
 
@@ -260,16 +289,21 @@ Preguntas clave:
 1. Crear un `data.frame` con especies, longitud y latitud.
 2. Convertirlo a puntos `sf`.
 3. Proyectarlo a una zona UTM.
-4. Construir una cuadrícula.
-5. Asignar cada punto a una celda.
-6. Resumir riqueza por celda.
-7. Mapear riqueza con `geom_sf()`.
+4. Descargar un basemap con `maptiles`.
+5. Construir una cuadrícula.
+6. Asignar cada punto a una celda.
+7. Contar registros por celda y especie.
+8. Calcular Shannon por celda.
+9. Mapear Shannon sobre el basemap.
 
 ## Síntesis
 
 - Convertir abundancias en proporciones.
 - Shannon usa una distribución discreta.
+- Shannon combina riqueza y uniformidad.
 - Riqueza, uniformidad y esfuerzo son distintos.
 - `dplyr` organiza el análisis.
 - `sf` añade posición al flujo.
+- `maptiles` añade un basemap de tiles.
+- `tidyterra` dibuja el basemap dentro de `ggplot2`.
 - El mapa complementa, no reemplaza, la interpretación estadística.

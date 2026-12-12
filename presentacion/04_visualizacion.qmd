@@ -196,7 +196,7 @@ ggplot2::ggsave(
 ## Síntesis
 
 - Asociar variables con estética.
-- Elegir geometría según la pregunta.
+- Elegir geometría según la pregunta a responder.
 - Usar facetas para comparar.
 - Mantener etiquetas claras.
-- Exportar desde el script.
+- Exportar desde el script (no desde interfaz).
