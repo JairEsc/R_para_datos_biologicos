@@ -3,8 +3,7 @@ title: "R básico para datos biológicos"
 subtitle: "Módulo 1 — Introducción a R"
 author: "Jair Escobar"
 lang: es
-format:
-  pdf
+format: revealjs
 ---
 
 ## Objetivos
@@ -13,7 +12,7 @@ format:
 - Reconocer los paneles principales de RStudio.
 - Crear y ejecutar un script reproducible.
 - Trabajar con objetos, vectores y tablas.
-- Importar una tabla biológica.
+- Importar una tabla.
 
 ## R y RStudio
 

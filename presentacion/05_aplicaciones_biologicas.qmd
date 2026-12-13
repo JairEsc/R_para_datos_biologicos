@@ -3,6 +3,7 @@ title: "R básico para datos biológicos"
 subtitle: "Módulo 5 — Aplicaciones biológicas"
 author: "Jair Escobar"
 lang: es
+format: revealjs
 ---
 
 ## Objetivos
