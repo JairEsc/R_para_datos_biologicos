@@ -4,3 +4,4 @@ referencias/*
 presentacion/*.html
 presentacion/*_files/
 codigos/*
+!codigos/01_introduccion_r.R
